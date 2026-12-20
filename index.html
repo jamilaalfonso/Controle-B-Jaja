@@ -590,15 +590,16 @@ const sitDef=(s,n)=>s.situacoes.find(x=>x.nome===n)||{nome:n,fin:'nada'};
 const autoOn=(s,iso)=>s.config.autoTrab!==false&&!!s.config.autoDesde&&iso>=s.config.autoDesde;
 const autoTrab=(s,iso)=>autoOn(s,iso)&&iso<=hoje();
 /* dia "virtual": quando ainda não há lançamento, o aplicativo sugere conforme o padrão */
+const exPad=r=>r&&r.exIni&&r.exFim?[{i:r.exIni,f:r.exFim,pad:true}]:[];/* hora extra padrão (ex.: tarde) */
 function diaBase(s,iso){
   const d=s.dias[iso];if(d)return d;
   const b=babaDoDia(s,iso),r=regra(b,iso),w=dow(iso),fe=feriado(s,iso);
   if(!b)return{sit:w===0||w===6?'Final de semana':'Sem babá',n:[],x:[],virt:true};
   if(fe&&fe.tipo!=='facultativo')return{sit:'Feriado',n:[],x:[],virt:true};
   if(!(r.jor[w]>0))return{sit:'Final de semana',n:[],x:[],virt:true};
-  if(autoOn(s,iso))return{sit:'Trabalhou',n:[{i:r.ent,f:r.sai}],x:[],virt:true,auto:true};
-  if(iso>hoje())return{sit:'Previsto',n:[{i:r.ent,f:r.sai}],x:[],virt:true};
-  if(autoTrab(s,iso))return{sit:'Trabalhou',n:[{i:r.ent,f:r.sai}],x:[],virt:true,auto:true};
+  if(autoOn(s,iso))return{sit:'Trabalhou',n:[{i:r.ent,f:r.sai}],x:exPad(r),virt:true,auto:true};
+  if(iso>hoje())return{sit:'Previsto',n:[{i:r.ent,f:r.sai}],x:exPad(r),virt:true};
+  if(autoTrab(s,iso))return{sit:'Trabalhou',n:[{i:r.ent,f:r.sai}],x:exPad(r),virt:true,auto:true};
   return{sit:'Não informado',n:[],x:[],virt:true};
 }
 
@@ -811,7 +812,7 @@ function migrar(s){const e=estadoVazio();let mudou=false;for(const k in e)if(s[k
   for(const b of s.babas)for(const r of b.regras)for(const k in regraNova(''))if(r[k]===undefined){r[k]=regraNova('')[k];mudou=true}return mudou}
 
 
-const VERSAO='20/12 17h23';
+const VERSAO='20/12 17h25';
 /* ===== BASE: armazenamento, estado, desfazer, diálogos, gráficos ===== */
 const VERSAO_DADOS='1.0.0';
 const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
@@ -1098,14 +1099,15 @@ function tProj(){const n=NM(),ini=ui.projDe||mesAtual(),qt=ui.projQt||12,L=[];fo
   h+=`<div class="lin" style="margin-bottom:12px"><button class="bt" data-a="projMv" data-v="-12">‹ 12 meses</button><button class="bt" data-a="projMv" data-v="-1">‹</button><b style="padding:0 8px">${nomeMes(ini)} a ${nomeMes(addM(ini,qt-1))}</b><button class="bt" data-a="projMv" data-v="1">›</button><button class="bt" data-a="projMv" data-v="12">12 meses ›</button><button class="bt" data-a="projMv" data-v="0">A partir deste mês</button></div>`;
   {const H=hoje(),b=S.babas.filter(x=>!x.fim||x.fim>=H).sort((a,c)=>(a.inicio>c.inicio?-1:1))[0]||S.babas[S.babas.length-1];
    if(b){const pm=addM(mesAtual(),1)+'-01',de=b.inicio>pm?b.inicio:(b.inicio>H?b.inicio:pm),r=regra(b,de);
-    const vig=b.regras.map(x=>`${brD(x.de)}: ${rs(Math.round(x.hn*100))}/h${x.he!==x.hn?' · extra '+rs(Math.round(x.he*100))+'/h':''}`).join(' → ');
+    const vig=b.regras.map(x=>`${brD(x.de)}: ${rs(Math.round(x.hn*100))}/h${x.he!==x.hn?' · extra '+rs(Math.round(x.he*100))+'/h':''}${x.exIni&&x.exFim?' · extra padrão '+x.exIni+'–'+x.exFim:''}`).join(' → ');
     h+=`<div class="card" style="margin-bottom:14px"><div class="lin entre"><h3>Valor da hora · ${esc(b.nome)}</h3><span class="mut pq">${vig}</span></div>
      <div class="lin" style="margin-top:10px;align-items:flex-end;flex-wrap:wrap;gap:10px">
       <label class="pq">Hora normal (R$)<br><span class="lin" style="gap:4px"><button class="bt" data-a="vhPasso" data-v="-1">−</button><input id="vhN" inputmode="decimal" value="${String(r.hn).replace('.',',')}" style="width:80px;text-align:center"><button class="bt" data-a="vhPasso" data-v="1">+</button></span></label>
       <label class="pq">Hora extra (R$)<br><input id="vhX" inputmode="decimal" value="${String(r.he).replace('.',',')}" style="width:80px;text-align:center"></label>
+      <label class="pq">Hora extra padrão (tarde)<br><span class="lin" style="gap:4px"><input id="vhEi" type="time" value="${r.exIni||''}" style="width:105px"> às <input id="vhEf" type="time" value="${r.exFim||''}" style="width:105px"></span></label>
       <label class="pq">A partir de<br><input id="vhDe" type="date" value="${de}"></label>
       <button class="bt p" data-a="vhAplica" data-v="${b.id}">Aplicar e atualizar</button></div>
-     <p class="mut pq" style="margin-top:8px">Vale para todos os dias a partir da data escolhida, inclusive a projeção. Os dias anteriores e os meses já fechados continuam com o valor antigo. Dá para desfazer.</p></div>`}}
+     <p class="mut pq" style="margin-top:8px">Vale para todos os dias a partir da data escolhida, inclusive a projeção. Com a hora extra padrão preenchida, todo dia de trabalho já vem com essa hora extra; no dia em que ela não ficar, apague o fim extra no Controle de Jornada. Deixe vazio para não ter hora extra padrão. Os dias anteriores e os meses já fechados continuam com o valor antigo. Dá para desfazer.</p></div>`}}
   h+=`<div class="g4 mini" style="margin-bottom:14px">`+kp_('Média por mês da babá',rs(med),'meses a partir de agora, sem Uber',IC.rel)+kp_('Total da babá no período',rs(tot('total')),qt+' meses, sem Uber',IC.rel)+kp_('Minha parte no período',rs(tot('eu')),'sugestão de rateio',IC.rat)+kp_('Parte do '+n.pai,rs(tot('pai')),'sugestão, a confirmar mês a mês',IC.rat)+`</div>`;
   h+=`<div class="tb"><table><thead><tr><th>Mês</th><th>Babá</th><th class="n">Dias</th><th>Feriados em dia de trabalho (não pagos)</th><th class="n">Horas</th><th class="n">Total babá</th><th class="n">Minha parte</th><th class="n">${esc(n.pai)}</th><th class="n mut">Uber (à parte)</th></tr></thead><tbody>`+
    L.map(x=>`<tr${x.m===mesAtual()?' style="background:var(--sel,#f6e9e4)"':''}><td><a href="#" data-a="irMes" data-v="${x.m}">${nomeMes(x.m)}</a>${x.m<mesAtual()?' <span class="mut pq">(passado)</span>':x.m===mesAtual()?' <span class="mut pq">(atual)</span>':''}</td><td>${esc(x.bab.join(', ')||'—')}</td><td class="n">${x.dias}</td><td class="pq">${fr(x)}</td><td class="n">${fh(x.min)}</td><td class="n"><b>${rs(x.total)}</b></td><td class="n">${rs(x.eu)}</td><td class="n">${rs(x.pai)}</td><td class="n mut">${x.desl?rs(x.desl):'—'}</td></tr>`).join('')+
@@ -1702,7 +1704,7 @@ if('serviceWorker'in navigator&&/^https:$/.test(location.protocol)&&window.JA_CL
 const normHora=v=>{v=String(v||'').trim().replace(/[h.]/g,':');if(!v)return'';let m=v.match(/^(\d{1,2}):?(\d{2})?$/);if(!m&&/^\d{3,4}$/.test(v))m=[0,v.slice(0,-2),v.slice(-2)];if(!m)return null;const h=+m[1],mi_=+(m[2]||0);return h>23||mi_>59?null:p2(h)+':'+p2(mi_)};
 const fechado=m=>estadoMes(S,m)==='fechado';
 const bloq=m=>{if(fechado(m)){aviso('Mês '+nomeMes(m)+' fechado. Reabra em Fechamento Mensal para alterar.');return true}return false};
-function mkDia(iso){if(!S.dias[iso]){const b=diaBase(S,iso);S.dias[iso]={sit:b.sit==='Não informado'||b.sit==='Sem babá'?b.sit:b.sit,n:JSON.parse(JSON.stringify(b.n||[])),x:[]}}const d=S.dias[iso];d.n=d.n||[];d.x=d.x||[];return d}
+function mkDia(iso){if(!S.dias[iso]){const b=diaBase(S,iso);S.dias[iso]={sit:b.sit==='Não informado'||b.sit==='Sem babá'?b.sit:b.sit,n:JSON.parse(JSON.stringify(b.n||[])),x:(b.x||[]).map(e=>({i:e.i,f:e.f}))}}const d=S.dias[iso];d.n=d.n||[];d.x=d.x||[];return d}
 const padraoDe=iso=>{const r=regra(babaDoDia(S,iso),iso);return r?{i:r.ent,f:r.sai,r}:null};
 const sitTrab=iso=>iso>hoje()&&!autoOn(S,iso)?'Previsto':'Trabalhou';
 async function confMeiaNoite(i,f,o='O período'){if(!passaMeiaNoite(i,f))return true;return confirma('Passa da meia-noite?',`${esc(o)} ${i} às ${f} termina no <b>dia seguinte</b> (${fh(dur(i,f))}). Confirma?`,'Sim, termina no dia seguinte')}
@@ -1744,7 +1746,7 @@ const A={
   async lotExtra(){const o=await form('Hora extra em '+ui.sel.size+' dia(s)',[{k:'i',l:'Início',ph:'13:10',v:(()=>{const d=[...ui.sel][0],b=d&&babaDoDia(S,d),r=b&&regra(b,d);return r?r.sai:''})()},{k:'f',l:'Fim',ph:'17:10'},...ratCampos(null)],'Aplicar');if(!o)return;const i=normHora(o.i),f=normHora(o.f);if(!i||!f)return aviso('Horário inválido.');if(!await confMeiaNoite(i,f))return;
     const L=[...ui.sel].filter(iso=>calcDia(S,iso).fin==='trab'),fora=ui.sel.size-L.length;if(!L.length)return aviso('Nenhum dos dias selecionados é dia de trabalho.');
     mut(`Hora extra ${i}–${f} em ${L.length} dia(s)`,()=>{for(const iso of L)mkDia(iso).x.push({i,f,rat:ratDe(o)})});ui.sel.clear();render();if(fora)aviso(`Hora extra lançada em ${L.length} dia(s) de trabalho. ${fora} dia(s) de fim de semana, feriado ou folga ficaram de fora.`)},
-  async extraMes(){ui.sel=new Set(diasDoMes(ui.m).filter(iso=>calcDia(S,iso).fin==='trab'&&!(S.dias[iso]&&(S.dias[iso].x||[]).length)));if(!ui.sel.size)return aviso('Não há dias de trabalho sem hora extra neste mês.');render();return A.lotExtra()},
+  async extraMes(){ui.sel=new Set(diasDoMes(ui.m).filter(iso=>{const c=calcDia(S,iso);return c.fin==='trab'&&!c.xMin}));if(!ui.sel.size)return aviso('Não há dias de trabalho sem hora extra neste mês.');render();return A.lotExtra()},
   async lotLimpa(){if(!await confirma('Limpar dias',`Excluir os lançamentos de ${ui.sel.size} dia(s)? Dá para desfazer.`,'Limpar',1))return;mut(`${ui.sel.size} dia(s) limpos`,()=>{for(const iso of ui.sel)delete S.dias[iso]});ui.sel.clear();render()},
   async preencheMes(){const L=diasDoMes(ui.m).filter(iso=>!S.dias[iso]&&['Não informado','Previsto'].includes(diaBase(S,iso).sit));if(!L.length)return aviso('Não há dias úteis vazios neste mês.');
     if(!await confirma('Preencher jornada padrão',`${L.length} dia(s) úteis vazios receberão a jornada padrão. Dias passados ficam como "Trabalhou"; dias futuros como "Previsto" (não contam como realizados).`,'Preencher'))return;
@@ -1808,10 +1810,11 @@ const A={
   sitDel:k=>{const s=S.situacoes[+k];if(Object.values(S.dias).some(d=>d.sit===s.nome))return aviso('Situação em uso: não pode ser excluída.');mut('Situação excluída: '+s.nome,()=>{S.situacoes.splice(+k,1)})},
   /* ---- backup e saídas ---- */
   vhPasso:v=>{const e=$('#vhN'),x=$('#vhX'),a=numIn(e.value)||0,n=Math.max(0,Math.round((a+ +v)*100)/100);if(x&&numIn(x.value)===a)x.value=String(n).replace('.',',');e.value=String(n).replace('.',',')},
-  vhAplica:id=>{const b=S.babas.find(x=>x.id===id),hn=numIn($('#vhN').value),he=numIn($('#vhX').value)||hn,de=$('#vhDe').value;
+  vhAplica:id=>{const b=S.babas.find(x=>x.id===id),hn=numIn($('#vhN').value),he=numIn($('#vhX').value)||hn,de=$('#vhDe').value,ei=normHora($('#vhEi').value||''),ef=normHora($('#vhEf').value||'');
+    if((ei&&!ef)||(!ei&&ef))return aviso('Preencha o início e o fim da hora extra padrão, ou deixe os dois vazios.');
     if(!b||!(hn>0)||!/^\d{4}-\d\d-\d\d$/.test(de))return aviso('Confira o valor da hora e a data.');
     mut(`${b.nome}: hora ${rs(Math.round(hn*100))}, extra ${rs(Math.round(he*100))} a partir de ${brD(de)}`,()=>{const r=JSON.parse(JSON.stringify(regra(b,de)||b.regras[b.regras.length-1]));
-      b.regras=[...b.regras.filter(x=>x.de!==de),{...r,de,hn,he}].sort((a,c)=>a.de<c.de?-1:1)});aviso(`Valores atualizados: hora normal ${rs(Math.round(hn*100))} e hora extra ${rs(Math.round(he*100))} a partir de ${brD(de)}.`)},
+      b.regras=[...b.regras.filter(x=>x.de!==de),{...r,de,hn,he,exIni:ei||'',exFim:ef||''}].sort((a,c)=>a.de<c.de?-1:1)});aviso(`Valores atualizados: hora normal ${rs(Math.round(hn*100))} e hora extra ${rs(Math.round(he*100))}${ei?`, com hora extra padrão das ${ei} às ${ef}`:''}, a partir de ${brD(de)}.`)},
   projMv:v=>{v=+v;ui.projDe=v===0?mesAtual():addM(ui.projDe||mesAtual(),v);render()},
   backup:()=>backupCompleto(),restaura:()=>restaurar(),pasta:()=>escolhePasta(),xlsTudo:()=>excelTudo(),ponte:f=>exportaPonte(f),
   entrar:()=>entrar(),sair:()=>sair(),syncagora:()=>sem()?entrar():sincroniza(true),driveBkp:()=>driveBackup(),
@@ -1829,7 +1832,7 @@ const C={
   async hor(e){const[iso,k]=e.dataset.v.split('|');if(bloq(iso.slice(0,7)))return render();const v=normHora(e.value);if(v===null){aviso('Horário inválido: use 07:10 ou 0710.');return render()}
     const d0=diaBase(S,iso),t=k[0]==='n'?'n':'x',campo=k[1]==='i'?'i':'f',per=JSON.parse(JSON.stringify((d0[t]||[])[0]||{i:'',f:''}));per[campo]=v;
     if(per.i&&per.f&&!await confMeiaNoite(per.i,per.f,t==='n'?'A jornada':'A hora extra'))return render();
-    mut(`${brD(iso)}: ${t==='n'?'jornada':'extra'} ${per.i||'--'}–${per.f||'--'}`,()=>{const d=mkDia(iso);if(t==='n'&&!['trab','prev'].includes(sitDef(S,d.sit).fin))d.sit=sitTrab(iso);if(!d[t].length)d[t].push({i:'',f:''});d[t][0][campo]=v;if(!d[t][0].i&&!d[t][0].f)d[t].splice(0,1)},1)},
+    mut(`${brD(iso)}: ${t==='n'?'jornada':'extra'} ${per.i||'--'}–${per.f||'--'}`,()=>{const d=mkDia(iso);if(t==='n'&&!['trab','prev'].includes(sitDef(S,d.sit).fin))d.sit=sitTrab(iso);if(!d[t].length)d[t].push({i:'',f:''});d[t][0][campo]=v;if((!d[t][0].i&&!d[t][0].f)||(t==='x'&&!v))d[t].splice(0,1)},1)},
   async perH(e){const[iso,t,k,c]=e.dataset.v.split('|'),v=normHora(e.value);if(v===null){aviso('Horário inválido.');return abreDia(iso)}const p={...mkDia(iso)[t][+k]};p[c]=v;if(p.i&&p.f&&!await confMeiaNoite(p.i,p.f))return abreDia(iso);mut(`${brD(iso)}: período ${p.i||'--'}–${p.f||'--'}`,()=>{mkDia(iso)[t][+k][c]=v},1);abreDia(iso)},
   ratExtra:e=>{const[iso,k]=e.dataset.v.split('|');if(bloq(iso.slice(0,7)))return render();mut('Rateio da hora extra de '+brD(iso),()=>{const x=mkDia(iso).x[+k];x.rat=e.value==='cfg'?null:{m:e.value,p:e.value==='pct'?(x.rat&&x.rat.p)||50:undefined}},1);if($('#gav.on'))abreDia(iso)},
   ratExtraP:e=>{const[iso,k]=e.dataset.v.split('|');mut('Percentual da hora extra de '+brD(iso),()=>{mkDia(iso).x[+k].rat.p=+String(e.value).replace(',','.')},1)},
@@ -1910,10 +1913,10 @@ async function formBaba(b){const novo=!b,r=b?regra(b,hoje())||b.regras[0]:regraN
   ...(novo?[{k:'hn',l:'Valor da hora normal',t:'number',v:r.hn},{k:'he',l:'Valor da hora extra',t:'number',v:r.he},{k:'ent',l:'Entrada padrão',t:'time',v:r.ent},{k:'sai',l:'Saída padrão',t:'time',v:r.sai}]:[])],'Salvar',novo?'':'<p class="mut pq" style="margin-bottom:10px">Valores e jornada ficam nas vigências (botão "Nova vigência de valores").</p>');
   if(!o)return;mut(novo?'Babá cadastrada: '+o.nome:'Cadastro atualizado: '+o.nome,()=>{if(novo){const min=dur(o.ent,o.sai)||360;S.babas.push({id:uid(),nome:o.nome,inicio:o.inicio,fim:o.fim||'',ativa:!o.fim,obs:o.obs,regras:[regraNova(o.inicio,{hn:o.hn,he:o.he,ent:o.ent,sai:o.sai,jor:jorPadrao(min)})]})}else Object.assign(b,{nome:o.nome,inicio:o.inicio,fim:o.fim||'',obs:o.obs})})}
 async function formRegra(b,k){const nova=k==null,r=nova?JSON.parse(JSON.stringify(regra(b,hoje())||b.regras[b.regras.length-1])):b.regras[k];
-  const o=await form(nova?'Nova vigência — '+b.nome:'Editar vigência de '+brD(r.de),[{k:'de',l:'Válida a partir de',t:'date',v:nova?hoje():r.de,ob:1},{k:'hn',l:'Hora normal (R$)',t:'number',v:r.hn},{k:'he',l:'Hora extra (R$)',t:'number',v:r.he},{k:'hePct',l:'% adicional sobre a hora extra',t:'number',v:r.hePct},{k:'sab',l:'Hora extra aos sábados (R$, vazio = igual)',t:'number',v:r.sab},{k:'dom',l:'Hora extra aos domingos (R$)',t:'number',v:r.dom},{k:'fer',l:'Hora extra em feriados (R$)',t:'number',v:r.fer},{k:'notPct',l:'Adicional noturno (%)',t:'number',v:r.notPct},{k:'notIni',l:'Noturno de',t:'time',v:r.notIni},{k:'notFim',l:'até',t:'time',v:r.notFim},{k:'ent',l:'Entrada padrão',t:'time',v:r.ent},{k:'sai',l:'Saída padrão',t:'time',v:r.sai},
+  const o=await form(nova?'Nova vigência — '+b.nome:'Editar vigência de '+brD(r.de),[{k:'de',l:'Válida a partir de',t:'date',v:nova?hoje():r.de,ob:1},{k:'hn',l:'Hora normal (R$)',t:'number',v:r.hn},{k:'he',l:'Hora extra (R$)',t:'number',v:r.he},{k:'hePct',l:'% adicional sobre a hora extra',t:'number',v:r.hePct},{k:'sab',l:'Hora extra aos sábados (R$, vazio = igual)',t:'number',v:r.sab},{k:'dom',l:'Hora extra aos domingos (R$)',t:'number',v:r.dom},{k:'fer',l:'Hora extra em feriados (R$)',t:'number',v:r.fer},{k:'notPct',l:'Adicional noturno (%)',t:'number',v:r.notPct},{k:'notIni',l:'Noturno de',t:'time',v:r.notIni},{k:'notFim',l:'até',t:'time',v:r.notFim},{k:'ent',l:'Entrada padrão',t:'time',v:r.ent},{k:'sai',l:'Saída padrão',t:'time',v:r.sai},{k:'exIni',l:'Hora extra padrão: início (vazio = sem)',t:'time',v:r.exIni||''},{k:'exFim',l:'Hora extra padrão: fim',t:'time',v:r.exFim||'',dica:'Todo dia de trabalho já vem com essa hora extra; apague no dia em que não houver'},
     ...[1,2,3,4,5,6,0].map(d=>({k:'j'+d,l:'Jornada '+DOW[d]+' (min)',t:'number',step:'1',v:r.jor[d]||0})),{k:'int',l:'Intervalo padrão (min)',t:'number',step:'1',v:r.int},{k:'ajuda',l:'Ajuda de custo mensal (R$, referência)',t:'number',v:r.ajuda},{k:'deslDia',l:'Deslocamento fixo por dia trabalhado (R$)',t:'number',v:r.deslDia,dica:'Entra sozinho em cada dia em que ela vier'},{k:'taxaDesl',l:'Taxa de deslocamento por viagem (R$)',t:'number',v:r.taxaDesl},{k:'obs',l:'Observações',v:r.obs,w:1}],'Salvar',
     nova?'<p class="mut pq" style="margin-bottom:10px">Dias anteriores à data continuam com os valores antigos. Meses fechados nunca mudam.</p>':'<div class="av"><span>Editar uma vigência existente recalcula os meses <b>abertos</b> que a usam. Para mudar daqui para frente, prefira "Nova vigência".</span></div>');
-  if(!o)return;const nr={de:o.de,hn:o.hn??0,he:o.he??0,hePct:o.hePct||0,sab:o.sab??'',dom:o.dom??'',fer:o.fer??'',notPct:o.notPct||0,notIni:o.notIni||'22:00',notFim:o.notFim||'05:00',ent:o.ent,sai:o.sai,jor:Object.fromEntries([0,1,2,3,4,5,6].map(d=>[d,+o['j'+d]||0])),int:o.int||0,ajuda:o.ajuda||0,taxaDesl:o.taxaDesl??'',deslDia:o.deslDia??'',obs:o.obs};
+  if(!o)return;const nr={de:o.de,hn:o.hn??0,he:o.he??0,hePct:o.hePct||0,sab:o.sab??'',dom:o.dom??'',fer:o.fer??'',notPct:o.notPct||0,notIni:o.notIni||'22:00',notFim:o.notFim||'05:00',ent:o.ent,sai:o.sai,jor:Object.fromEntries([0,1,2,3,4,5,6].map(d=>[d,+o['j'+d]||0])),int:o.int||0,ajuda:o.ajuda||0,taxaDesl:o.taxaDesl??'',deslDia:o.deslDia??'',exIni:o.exIni||'',exFim:o.exFim||'',obs:o.obs};
   mut((nova?'Nova vigência de ':'Vigência alterada de ')+b.nome+' a partir de '+brD(o.de),()=>{if(nova)b.regras=[...b.regras.filter(x=>x.de!==o.de),nr];else b.regras[k]=nr;b.regras.sort((a,c)=>a.de<c.de?-1:1)})}
 
 /* ---- fechar mês: guarda retrato, regras e dados ---- */

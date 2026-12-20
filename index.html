@@ -812,7 +812,7 @@ function migrar(s){const e=estadoVazio();let mudou=false;for(const k in e)if(s[k
   for(const b of s.babas)for(const r of b.regras)for(const k in regraNova(''))if(r[k]===undefined){r[k]=regraNova('')[k];mudou=true}return mudou}
 
 
-const VERSAO='20/12 18h54';
+const VERSAO='20/12 18h58';
 /* ===== BASE: armazenamento, estado, desfazer, diálogos, gráficos ===== */
 const VERSAO_DADOS='1.0.0';
 const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
@@ -1093,9 +1093,10 @@ function cardVH(mRef){const H=hoje(),meio=mRef+'-15';
   if(!b)b=S.babas.filter(x=>!x.fim||x.fim>=H).sort((a,c)=>a.inicio>c.inicio?-1:1)[0]||S.babas[S.babas.length-1];
   if(!b)return'';
   const ini=mRef+'-01',de=b.inicio>ini?b.inicio:ini,r0=regra(b,de),r=exPad(r0,de).length?r0:{...r0,exIni:'',exFim:'',exAte:''},rm=regra(b,meio)||r0;
-  const vig=b.regras.map((x,k)=>`<span class="tg" style="margin:2px 4px 2px 0">${brD(x.de)}: ${rs(Math.round(x.hn*100))}/h · extra ${rs(Math.round(x.he*100))}/h${x.exIni&&x.exFim?' · tarde '+x.exIni+'–'+x.exFim+(x.exAte?' até '+brD(x.exAte):''):''}${k>0?` <a href="#" data-a="vhDel" data-v="${b.id}|${x.de}" title="Apagar esta mudança de valor" style="margin-left:4px">✕</a>`:''}</span>`).join('');
-  return`<div class="card" style="margin-bottom:14px"><div class="lin entre"><h3>Valor da hora · ${esc(b.nome)}</h3><span class="pq">Em ${nomeMes(mRef)}: <b>${rs(Math.round(rm.hn*100))}/h</b> normal · <b>${rs(Math.round(rm.he*100))}/h</b> extra${exPad(rm,meio).length?' · tarde '+rm.exIni+'–'+rm.exFim:''}</span></div>
+  const vig=b.regras.map((x,k)=>`<span class="tg" style="margin:2px 4px 2px 0">${brD(x.de)}: ${x.ent}–${x.sai} a ${rs(Math.round(x.hn*100))}/h · extra ${rs(Math.round(x.he*100))}/h${x.exIni&&x.exFim?' · tarde '+x.exIni+'–'+x.exFim+(x.exAte?' até '+brD(x.exAte):''):''}${k>0?` <a href="#" data-a="vhDel" data-v="${b.id}|${x.de}" title="Apagar esta mudança de valor" style="margin-left:4px">✕</a>`:''}</span>`).join('');
+  return`<div class="card" style="margin-bottom:14px"><div class="lin entre"><h3>Valor da hora · ${esc(b.nome)}</h3><span class="pq">Em ${nomeMes(mRef)}: normal ${rm.ent}–${rm.sai} a <b>${rs(Math.round(rm.hn*100))}/h</b> · <b>${rs(Math.round(rm.he*100))}/h</b> extra${exPad(rm,meio).length?' · tarde '+rm.exIni+'–'+rm.exFim:''}</span></div>
    <div class="lin" style="margin-top:10px;align-items:flex-end;flex-wrap:wrap;gap:10px">
+    <label class="pq">Horário normal padrão<br><span class="lin" style="gap:4px"><input id="vhEnt" type="time" value="${r.ent||''}" style="width:105px"> às <input id="vhSai" type="time" value="${r.sai||''}" style="width:105px"></span></label>
     <label class="pq">Hora normal (R$)<br><span class="lin" style="gap:4px"><button class="bt" data-a="vhPasso" data-v="-1">−</button><input id="vhN" inputmode="decimal" value="${String(r.hn).replace('.',',')}" style="width:80px;text-align:center"><button class="bt" data-a="vhPasso" data-v="1">+</button></span></label>
     <label class="pq">Hora extra (R$)<br><input id="vhX" inputmode="decimal" value="${String(r.he).replace('.',',')}" style="width:80px;text-align:center"></label>
     <label class="pq">Hora extra padrão (tarde)<br><span class="lin" style="gap:4px"><input id="vhEi" type="time" value="${r.exIni||''}" style="width:105px"> às <input id="vhEf" type="time" value="${r.exFim||''}" style="width:105px"></span></label>
@@ -1821,11 +1822,11 @@ const A={
   /* ---- backup e saídas ---- */
   vhDel:v=>{const[id,de]=v.split('|'),b=S.babas.find(x=>x.id===id);if(!b||b.regras.length<2)return;mut(`${b.nome}: mudança de valor de ${brD(de)} apagada`,()=>{b.regras=b.regras.filter(x=>x.de!==de)})},
   vhPasso:v=>{const e=$('#vhN'),x=$('#vhX'),a=numIn(e.value)||0,n=Math.max(0,Math.round((a+ +v)*100)/100);if(x&&numIn(x.value)===a)x.value=String(n).replace('.',',');e.value=String(n).replace('.',',')},
-  vhAplica:id=>{const b=S.babas.find(x=>x.id===id),hn=numIn($('#vhN').value),he=numIn($('#vhX').value)||hn,de=$('#vhDe').value;let ei=normHora($('#vhEi').value||''),ef=normHora($('#vhEf').value||''),ate=$('#vhAte').value||'';if(ate&&ate<de){ei='';ef='';ate=''}
+  vhAplica:id=>{const b=S.babas.find(x=>x.id===id),hn=numIn($('#vhN').value),he=numIn($('#vhX').value)||hn,de=$('#vhDe').value;let ei=normHora($('#vhEi').value||''),ef=normHora($('#vhEf').value||''),ate=$('#vhAte').value||'';if(ate&&ate<de){ei='';ef='';ate=''}const en=normHora($('#vhEnt').value||''),sa=normHora($('#vhSai').value||'');if(!en||!sa)return aviso('Preencha o horário normal padrão (entrada e saída).');
     if((ei&&!ef)||(!ei&&ef))return aviso('Preencha o início e o fim da hora extra padrão, ou deixe os dois vazios.');
     if(!b||!(hn>0)||!/^\d{4}-\d\d-\d\d$/.test(de))return aviso('Confira o valor da hora e a data.');
     mut(`${b.nome}: hora ${rs(Math.round(hn*100))}, extra ${rs(Math.round(he*100))} a partir de ${brD(de)}`,()=>{const r=JSON.parse(JSON.stringify(regra(b,de)||b.regras[b.regras.length-1]));
-      b.regras=[...b.regras.filter(x=>x.de!==de),{...r,de,hn,he,exIni:ei||'',exFim:ef||'',exAte:ei?ate:''}].sort((a,c)=>a.de<c.de?-1:1)});aviso(`Valores atualizados: hora normal ${rs(Math.round(hn*100))} e hora extra ${rs(Math.round(he*100))}${ei?`, com hora extra padrão das ${ei} às ${ef}`:''}, a partir de ${brD(de)}${ate?` (hora extra padrão até ${brD(ate)})`:''}.`)},
+      const mn=dur(en,sa),jor=Object.fromEntries(Object.entries(r.jor).map(([w,v])=>[w,v>0?mn:0]));b.regras=[...b.regras.filter(x=>x.de!==de),{...r,de,hn,he,ent:en,sai:sa,jor,exIni:ei||'',exFim:ef||'',exAte:ei?ate:''}].sort((a,c)=>a.de<c.de?-1:1)});aviso(`Valores atualizados: horário ${en}–${sa}, hora normal ${rs(Math.round(hn*100))} e hora extra ${rs(Math.round(he*100))}${ei?`, com hora extra padrão das ${ei} às ${ef}`:''}, a partir de ${brD(de)}${ate?` (hora extra padrão até ${brD(ate)})`:''}.`)},
   projMv:v=>{v=+v;ui.projDe=v===0?mesAtual():addM(ui.projDe||mesAtual(),v);render()},
   backup:()=>backupCompleto(),restaura:()=>restaurar(),pasta:()=>escolhePasta(),xlsTudo:()=>excelTudo(),ponte:f=>exportaPonte(f),
   entrar:()=>entrar(),sair:()=>sair(),syncagora:()=>sem()?entrar():sincroniza(true),driveBkp:()=>driveBackup(),

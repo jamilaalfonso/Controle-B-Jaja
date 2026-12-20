@@ -833,14 +833,14 @@ function migrar(s){const e=estadoVazio();let mudou=false;for(const k in e)if(s[k
   for(const b of s.babas)for(const r of b.regras)for(const k in regraNova(''))if(r[k]===undefined){r[k]=regraNova('')[k];mudou=true}return mudou}
 
 
-const VERSAO='20/12 19h17';
+const VERSAO='20/12 19h25';
 /* ===== BASE: armazenamento, estado, desfazer, diálogos, gráficos ===== */
 const VERSAO_DADOS='1.0.0';
 const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
 const numIn=v=>{v=String(v).trim().replace(/[R$\s]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=+v;return isNaN(n)?null:n};
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const I=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const IC={
+const IC={lua:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
   dash:I('<rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/>'),
   jor:I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),ext:I('<circle cx="12" cy="13" r="8"/><path d="M12 9v4M9 2h6M19 5l1.5-1.5"/>'),
   car:I('<path d="M5 17h14M6 17l1.5-6h9L18 17M7.5 11 9 6h6l1.5 5"/><circle cx="8" cy="17.5" r="1.6"/><circle cx="16" cy="17.5" r="1.6"/>'),
@@ -943,7 +943,7 @@ function rosca(itens){const t=soma(itens,x=>x.v);if(!t)return'<p class="mut">Sem
 document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tp]');for(const tp of $$('.gf .tp'))tp.style.display='none';if(!t)return;const gf=t.closest('.gf'),tp=$('.tp',gf),r=gf.getBoundingClientRect();tp.textContent=t.dataset.tp;tp.style.display='block';tp.style.left=Math.min(e.clientX-r.left+12,r.width-tp.offsetWidth-4)+'px';tp.style.top=(e.clientY-r.top-34)+'px'});
 
 /* ===== TELAS ===== */
-const MENU=[['Visão geral'],['dash','Dashboard',IC.dash],['Lançamentos'],['jornada','Controle de Jornada',IC.jor],['extras','Horas Extras',IC.ext],['desl','Deslocamentos',IC.car],['pags','Pagamentos',IC.pag],
+const MENU=[['Visão geral'],['dash','Dashboard',IC.dash],['Lançamentos'],['jornada','Controle de Jornada',IC.jor],['extras','Horas Extras',IC.ext],['pern','Pernoites',IC.lua],['desl','Deslocamentos',IC.car],['pags','Pagamentos',IC.pag],
   ['docBaba','Demonstrativo Babá',IC.rel],['{pai}'],['rateio','Rateio com {pai}',IC.rat],['demo','Demonstrativo {pai}',IC.img],['Mês'],['proj','Projeção mensal',IC.rel],['fech','Fechamento Mensal',IC.fec],['hist','Histórico',IC.his],['rel','Relatórios',IC.rel],
   ['Cadastros'],['babas','Cadastro de Babás',IC.bab],['cfg','Configurações',IC.cfg],['bkp','Backup e Restauração',IC.bkp]];
 const NM=()=>({eu:'Mãe',pai:'Pai',filha:'Filha',...(S.config.nomes||{})});
@@ -961,7 +961,7 @@ function render(){
   $('nav').innerHTML=`<div class="marca"><b>J</b><span><strong>Controle BÁ / Jaja</strong><small>Babá da ${esc(n.filha)}</small><small style="opacity:.75">Versão ${VERSAO}</small></span></div>`+MENU.map(x=>x.map(v=>typeof v==='string'?v.replace('{pai}',n.pai):v)).map(x=>x.length===1?`<div class="grp">${esc(x[0])}</div>`:`<button data-a="${x[0]==='docBaba'?'docBaba':'ir'}" data-v="${x[0]==='docBaba'?'':x[0]}" class="${ui.tela===x[0]?'on':''}" title="${esc(x[1])}">${x[2]}<span>${esc(x[1])}</span></button>`).join('')+
     `<div class="sp"></div><div id="sy" class="sy" hidden></div><button data-a="tema">${IC.lua}<span>${S.config.tema==='escuro'?'Modo claro':'Modo escuro'}</span></button><button data-a="recolhe">${IC.men}<span>Recolher menu</span></button>`;
   $('#app').classList.toggle('ret',!!S.config.recolhido);
-  const T={dash:tDash,jornada:tJornada,extras:tExtras,desl:tDesl,pags:tPags,rateio:tRateio,demo:tDemo,fech:tFech,hist:tHist,rel:tRel,proj:tProj,babas:tBabas,cfg:tCfg,bkp:tBkp,conf:tConf}[ui.tela]||tDash;
+  const T={dash:tDash,jornada:tJornada,extras:tExtras,desl:tDesl,pags:tPags,rateio:tRateio,demo:tDemo,fech:tFech,hist:tHist,rel:tRel,proj:tProj,pern:tPern,babas:tBabas,cfg:tCfg,bkp:tBkp,conf:tConf}[ui.tela]||tDash;
   $('main').innerHTML=(SIMUL?'':avisosTopo())+T();
   if(typeof rodape==='function')rodape();
   pos&&pos();pos=null;
@@ -1285,7 +1285,7 @@ function tBabas(){
 
 /* ---------- CONFIGURAÇÕES ---------- */
 function cardPn(){const H=hoje(),c=pnCfg(S,H),L=S.config.pernoite||[];
-  return`<div class="card" style="margin-bottom:14px"><h3>🌙 Pernoite (noturno com valor fixo)</h3>
+  return`<div class="card" style="margin-bottom:14px"><h3>🌙 Valor e regras do pernoite</h3>
    <div class="cp" style="margin-top:10px">
     <label>Valor fixo do pernoite (R$)<input id="pnValor" inputmode="decimal" value="${String(c.valor).replace('.',',')}"></label>
     <label>Hora adicional fora da janela (R$/h)<input id="pnHora" inputmode="decimal" value="${String(c.hora).replace('.',',')}"></label>
@@ -1299,8 +1299,16 @@ function cardPn(){const H=hoje(),c=pnCfg(S,H),L=S.config.pernoite||[];
    <div class="lin" style="margin-top:10px">${bt('Salvar regras do pernoite','pnSalva','','p')}</div>
    ${L.length?`<p class="pq" style="margin-top:8px"><span class="mut">Regras por período:</span> ${L.map((x,k)=>`<span class="tg" style="margin:2px 4px 2px 0">${brD(x.de)}: ${rs(ct(x.valor))} · ${x.ini}–${x.fim} · ${rs(ct(x.hora))}/h <a href="#" data-a="pnCfgDel" data-v="${k}">✕</a></span>`).join('')}</p>`:'<p class="mut pq" style="margin-top:8px">Usando o padrão: R$ 100 das 18:00 às 09:00, sono das 23:00 às 07:00, R$ 10/h fora da janela.</p>'}
    <p class="mut pq" style="margin-top:6px">Valor novo vale da data escolhida em diante; pernoites anteriores e meses fechados não mudam. Pernoite entra no total da babá, na divisão com o pai (como as horas extras) e nos demonstrativos.</p></div>`}
+function tPern(){const R=calcMes(S,ui.m),fe=estadoMes(S,ui.m)==='fechado',L=R.dias.filter(c=>c.pn),c=pnCfg(S,ui.m+'-01'),tR=soma(L.filter(x=>x.real),x=>x.pn.v),tP=soma(L.filter(x=>!x.real),x=>x.pn.v);
+  let h=topo('Pernoites',`${L.length} pernoite(s) em ${nomeMes(ui.m)} · ${rs(tR+tP)}${tP?' (inclui '+rs(tP)+' previsto)':''}`);
+  h+=`<div class="lin" style="margin-bottom:12px">${fe?'':bt('🌙 Adicionar pernoite','pnNovo','','p')}<span class="mut pq">Regra: ${rs(ct(c.valor))} das ${c.ini} às ${c.fim} · fora da janela ${rs(ct(c.hora))}/h · sono ${c.sonoIni}–${c.sonoFim} não conta</span></div>`;
+  h+=L.length?`<div class="tb" style="margin-bottom:14px"><table><thead><tr><th>Data</th><th>Dia</th><th>Babá</th><th>Entrada</th><th>Saída</th><th>Como foi calculado</th><th class="n">Valor</th><th>Status</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td><a href="#" data-a="dia" data-v="${x.iso}">${brD(x.iso)}</a></td><td>${DOWC[dow(x.iso)]}</td><td class="pq">${esc(x.baba?x.baba.nome:'—')}</td>
+    <td><input class="c" ${fe?'disabled':''} value="${esc(x.pn.i)}" data-c="pnH2" data-v="${x.iso}|i" inputmode="numeric" maxlength="5"></td><td><input class="c" ${fe?'disabled':''} value="${esc(x.pn.f)}" data-c="pnH2" data-v="${x.iso}|f" inputmode="numeric" maxlength="5"></td>
+    <td class="pq">${pnTexto(x.pn).replace(/^Pernoite: <b>[^<]*<\/b> · /,'')}</td><td class="n"><b>${rs(x.pn.v)}</b></td><td>${x.real?tg('Realizado','ok'):tg('Previsto','at')}</td><td>${fe?'':`<button class="ic" data-a="pnDel2" data-v="${x.iso}" aria-label="Apagar pernoite">✕</button>`}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="6">Total do mês</td><td class="n"><b>${rs(tR+tP)}</b></td><td colspan="2"></td></tr></tfoot></table></div>`:`<div class="card" style="margin-bottom:14px"><p class="mut">Nenhum pernoite em ${nomeMes(ui.m)}. Clique em <b>Adicionar pernoite</b> a cada noite que ela ficar.</p></div>`;
+  return h+cardPn()}
 function tCfg(){const c=S.config,n=NM(),y=+ui.m.slice(0,4);
-  return topo('Configurações','',false)+cardPn()+`<div class="g2"><div class="card"><h3>Nomes e preferências</h3><div class="cp" style="margin-top:10px">
+  return topo('Configurações','',false)+`<div class="av"><span>As regras e o valor do pernoite ficam na aba <b>Pernoites</b>.</span>${bt('Abrir Pernoites','ir','pern','s')}</div><div class="g2"><div class="card"><h3>Nomes e preferências</h3><div class="cp" style="margin-top:10px">
    <label>Seu nome<input data-c="cfgN" data-v="eu" value="${esc(n.eu)}"></label><label>Nome do pai<input data-c="cfgN" data-v="pai" value="${esc(n.pai)}"></label><label>Nome da filha<input data-c="cfgN" data-v="filha" value="${esc(n.filha)}"></label>
    <label>Dia de vencimento do repasse (mês seguinte)<input type="number" min="1" max="28" data-c="cfg" data-v="vencRepasse" value="${c.vencRepasse}"></label>
    <label>Lembrete de backup a cada (dias, 0 = desligado)<input type="number" min="0" data-c="cfg" data-v="lembreteDias" value="${c.lembreteDias}"></label>
@@ -1862,10 +1870,11 @@ const A={
   sitDel:k=>{const s=S.situacoes[+k];if(Object.values(S.dias).some(d=>d.sit===s.nome))return aviso('Situação em uso: não pode ser excluída.');mut('Situação excluída: '+s.nome,()=>{S.situacoes.splice(+k,1)})},
   /* ---- backup e saídas ---- */
   pnAdd:iso=>{const c=pnCfg(S,iso);mut(`${brD(iso)}: pernoite ${c.ini}–${c.fim}`,()=>{mkDia(iso).pn={i:c.ini,f:c.fim}});abreDia(iso)},
+  pnDel2:iso=>mut(`${brD(iso)}: pernoite removido`,()=>{delete mkDia(iso).pn}),
   pnDel:iso=>{mut(`${brD(iso)}: pernoite removido`,()=>{delete mkDia(iso).pn});abreDia(iso)},
   async pnNovo(){const H=hoje(),c=pnCfg(S,H),dia=ui.m===mesAtual()?H:ui.m+'-01';const o=await form('Adicionar pernoite',[{k:'d',l:'Data do pernoite (noite em que ela fica)',t:'date',v:dia,ob:1},{k:'i',l:'Entrada',ph:c.ini,v:c.ini},{k:'f',l:'Saída (manhã seguinte)',ph:c.fim,v:c.fim}],'Adicionar',`<p class="mut pq" style="margin-bottom:10px">Para cada noite que ela ficar, adicione uma vez. O valor entra na tabela, no dia escolhido, e soma no mês. Regra atual: ${rs(ct(c.valor))} das ${c.ini} às ${c.fim}; fora disso ${rs(ct(c.hora))}/h. Ajuste em Configurações.</p>`);
     if(!o)return;const i=normHora(o.i),f=normHora(o.f);if(!i||!f)return aviso('Horário inválido.');if(bloq(o.d.slice(0,7)))return;
-    mut(`${brD(o.d)}: pernoite ${i}–${f}`,()=>{mkDia(o.d).pn={i,f}});const p=calcDia(S,o.d).pn;aviso(`Pernoite em ${brD(o.d)}: ${rs(p?p.v:0)}.`)},
+    mut(`${brD(o.d)}: pernoite ${i}–${f}`,()=>{mkDia(o.d).pn={i,f}});if(ui.tela==='pern'&&o.d.slice(0,7)!==ui.m){ui.m=o.d.slice(0,7);render()}const p=calcDia(S,o.d).pn;aviso(`Pernoite em ${brD(o.d)}: ${rs(p?p.v:0)}.`)},
   pnSalva:()=>{const g=id=>$('#'+id).value,de=g('pnDe'),x={de,valor:numIn(g('pnValor')),hora:numIn(g('pnHora'))||0,ini:normHora(g('pnIni')),fim:normHora(g('pnFim')),sonoIni:normHora(g('pnSi')),sonoFim:normHora(g('pnSf')),metodo:g('pnMet'),minimo:numIn(g('pnMin'))||0,fracao:+g('pnFr')||30,ateJornada:$('#pnAte').checked};
     if(!(x.valor>0)||!x.ini||!x.fim||!/^\d{4}-\d\d-\d\d$/.test(de))return aviso('Confira o valor, a janela e a data.');
     mut(`Pernoite: ${rs(ct(x.valor))} a partir de ${brD(de)}`,()=>{S.config.pernoite=[...(S.config.pernoite||[]).filter(q=>q.de!==de),x].sort((a,b)=>a.de<b.de?-1:1)});aviso(`Regras do pernoite salvas a partir de ${brD(de)}.`)},
@@ -1902,6 +1911,7 @@ const C={
   semTaxa:e=>mut('Taxa de deslocamento em '+brD(e.dataset.v),()=>{mkDia(e.dataset.v).semTaxa=!e.checked},1),
   intv:e=>mut('Intervalo em '+brD(e.dataset.v),()=>{mkDia(e.dataset.v).int=+e.value||0},1),
   pnH:async e=>{const[iso,k]=e.dataset.v.split('|'),v=normHora(e.value);if(v===null){aviso('Horário inválido.');return abreDia(iso)}mut(`${brD(iso)}: pernoite`,()=>{const d=mkDia(iso);d.pn=d.pn||{i:'',f:''};d.pn[k]=v},1);abreDia(iso)},
+  pnH2:e=>{const[iso,k]=e.dataset.v.split('|'),v=normHora(e.value);if(!v){aviso('Horário inválido.');return render()}mut(`${brD(iso)}: pernoite`,()=>{mkDia(iso).pn[k]=v})},
   obsDia:e=>mut('Observação em '+brD(e.dataset.v),()=>{mkDia(e.dataset.v).obs=e.value},1),
   fdl:e=>{ui.fdl=e.value;render()},
   ratItem:e=>setRatItem(e.dataset.v,e.value==='cfg'?null:{m:e.value,p:e.value==='pct'?50:undefined}),

@@ -812,7 +812,7 @@ function migrar(s){const e=estadoVazio();let mudou=false;for(const k in e)if(s[k
   for(const b of s.babas)for(const r of b.regras)for(const k in regraNova(''))if(r[k]===undefined){r[k]=regraNova('')[k];mudou=true}return mudou}
 
 
-const VERSAO='20/12 17h25';
+const VERSAO='20/12 17h26';
 /* ===== BASE: armazenamento, estado, desfazer, diálogos, gráficos ===== */
 const VERSAO_DADOS='1.0.0';
 const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
@@ -1105,9 +1105,10 @@ function tProj(){const n=NM(),ini=ui.projDe||mesAtual(),qt=ui.projQt||12,L=[];fo
       <label class="pq">Hora normal (R$)<br><span class="lin" style="gap:4px"><button class="bt" data-a="vhPasso" data-v="-1">−</button><input id="vhN" inputmode="decimal" value="${String(r.hn).replace('.',',')}" style="width:80px;text-align:center"><button class="bt" data-a="vhPasso" data-v="1">+</button></span></label>
       <label class="pq">Hora extra (R$)<br><input id="vhX" inputmode="decimal" value="${String(r.he).replace('.',',')}" style="width:80px;text-align:center"></label>
       <label class="pq">Hora extra padrão (tarde)<br><span class="lin" style="gap:4px"><input id="vhEi" type="time" value="${r.exIni||''}" style="width:105px"> às <input id="vhEf" type="time" value="${r.exFim||''}" style="width:105px"></span></label>
+      <label class="pq">Hora extra padrão até<br><input id="vhAte" type="date" value="" title="Último dia com a hora extra padrão. Vazio = sem data para acabar"></label>
       <label class="pq">A partir de<br><input id="vhDe" type="date" value="${de}"></label>
       <button class="bt p" data-a="vhAplica" data-v="${b.id}">Aplicar e atualizar</button></div>
-     <p class="mut pq" style="margin-top:8px">Vale para todos os dias a partir da data escolhida, inclusive a projeção. Com a hora extra padrão preenchida, todo dia de trabalho já vem com essa hora extra; no dia em que ela não ficar, apague o fim extra no Controle de Jornada. Deixe vazio para não ter hora extra padrão. Os dias anteriores e os meses já fechados continuam com o valor antigo. Dá para desfazer.</p></div>`}}
+     <p class="mut pq" style="margin-top:8px">Vale para todos os dias a partir da data escolhida, inclusive a projeção. Com a hora extra padrão preenchida, todo dia de trabalho já vem com essa hora extra; no dia em que ela não ficar, apague o fim extra no Controle de Jornada. Deixe vazio para não ter hora extra padrão. Em "Hora extra padrão até", coloque o último dia (ex.: 28/02/2027): a partir do dia seguinte os valores continuam iguais, mas sem a hora extra padrão. Os dias anteriores e os meses já fechados continuam com o valor antigo. Dá para desfazer.</p></div>`}}
   h+=`<div class="g4 mini" style="margin-bottom:14px">`+kp_('Média por mês da babá',rs(med),'meses a partir de agora, sem Uber',IC.rel)+kp_('Total da babá no período',rs(tot('total')),qt+' meses, sem Uber',IC.rel)+kp_('Minha parte no período',rs(tot('eu')),'sugestão de rateio',IC.rat)+kp_('Parte do '+n.pai,rs(tot('pai')),'sugestão, a confirmar mês a mês',IC.rat)+`</div>`;
   h+=`<div class="tb"><table><thead><tr><th>Mês</th><th>Babá</th><th class="n">Dias</th><th>Feriados em dia de trabalho (não pagos)</th><th class="n">Horas</th><th class="n">Total babá</th><th class="n">Minha parte</th><th class="n">${esc(n.pai)}</th><th class="n mut">Uber (à parte)</th></tr></thead><tbody>`+
    L.map(x=>`<tr${x.m===mesAtual()?' style="background:var(--sel,#f6e9e4)"':''}><td><a href="#" data-a="irMes" data-v="${x.m}">${nomeMes(x.m)}</a>${x.m<mesAtual()?' <span class="mut pq">(passado)</span>':x.m===mesAtual()?' <span class="mut pq">(atual)</span>':''}</td><td>${esc(x.bab.join(', ')||'—')}</td><td class="n">${x.dias}</td><td class="pq">${fr(x)}</td><td class="n">${fh(x.min)}</td><td class="n"><b>${rs(x.total)}</b></td><td class="n">${rs(x.eu)}</td><td class="n">${rs(x.pai)}</td><td class="n mut">${x.desl?rs(x.desl):'—'}</td></tr>`).join('')+
@@ -1810,11 +1811,12 @@ const A={
   sitDel:k=>{const s=S.situacoes[+k];if(Object.values(S.dias).some(d=>d.sit===s.nome))return aviso('Situação em uso: não pode ser excluída.');mut('Situação excluída: '+s.nome,()=>{S.situacoes.splice(+k,1)})},
   /* ---- backup e saídas ---- */
   vhPasso:v=>{const e=$('#vhN'),x=$('#vhX'),a=numIn(e.value)||0,n=Math.max(0,Math.round((a+ +v)*100)/100);if(x&&numIn(x.value)===a)x.value=String(n).replace('.',',');e.value=String(n).replace('.',',')},
-  vhAplica:id=>{const b=S.babas.find(x=>x.id===id),hn=numIn($('#vhN').value),he=numIn($('#vhX').value)||hn,de=$('#vhDe').value,ei=normHora($('#vhEi').value||''),ef=normHora($('#vhEf').value||'');
+  vhAplica:id=>{const b=S.babas.find(x=>x.id===id),hn=numIn($('#vhN').value),he=numIn($('#vhX').value)||hn,de=$('#vhDe').value,ei=normHora($('#vhEi').value||''),ef=normHora($('#vhEf').value||''),ate=$('#vhAte').value||'';
+    if(ate&&(!ei||ate<de))return aviso('A data final da hora extra padrão precisa ser depois do início e ter o horário preenchido.');
     if((ei&&!ef)||(!ei&&ef))return aviso('Preencha o início e o fim da hora extra padrão, ou deixe os dois vazios.');
     if(!b||!(hn>0)||!/^\d{4}-\d\d-\d\d$/.test(de))return aviso('Confira o valor da hora e a data.');
     mut(`${b.nome}: hora ${rs(Math.round(hn*100))}, extra ${rs(Math.round(he*100))} a partir de ${brD(de)}`,()=>{const r=JSON.parse(JSON.stringify(regra(b,de)||b.regras[b.regras.length-1]));
-      b.regras=[...b.regras.filter(x=>x.de!==de),{...r,de,hn,he,exIni:ei||'',exFim:ef||''}].sort((a,c)=>a.de<c.de?-1:1)});aviso(`Valores atualizados: hora normal ${rs(Math.round(hn*100))} e hora extra ${rs(Math.round(he*100))}${ei?`, com hora extra padrão das ${ei} às ${ef}`:''}, a partir de ${brD(de)}.`)},
+      const dps=ate?addD(ate,1):'';b.regras=[...b.regras.filter(x=>x.de!==de&&x.de!==dps),{...r,de,hn,he,exIni:ei||'',exFim:ef||''},...(dps?[{...r,de:dps,hn,he,exIni:'',exFim:''}]:[])].sort((a,c)=>a.de<c.de?-1:1)});aviso(`Valores atualizados: hora normal ${rs(Math.round(hn*100))} e hora extra ${rs(Math.round(he*100))}${ei?`, com hora extra padrão das ${ei} às ${ef}`:''}, a partir de ${brD(de)}${ate?` (hora extra padrão até ${brD(ate)})`:''}.`)},
   projMv:v=>{v=+v;ui.projDe=v===0?mesAtual():addM(ui.projDe||mesAtual(),v);render()},
   backup:()=>backupCompleto(),restaura:()=>restaurar(),pasta:()=>escolhePasta(),xlsTudo:()=>excelTudo(),ponte:f=>exportaPonte(f),
   entrar:()=>entrar(),sair:()=>sair(),syncagora:()=>sem()?entrar():sincroniza(true),driveBkp:()=>driveBackup(),

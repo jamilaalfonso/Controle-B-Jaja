@@ -812,7 +812,7 @@ function migrar(s){const e=estadoVazio();let mudou=false;for(const k in e)if(s[k
   for(const b of s.babas)for(const r of b.regras)for(const k in regraNova(''))if(r[k]===undefined){r[k]=regraNova('')[k];mudou=true}return mudou}
 
 
-const VERSAO='20/12 17h26';
+const VERSAO='20/12 18h10';
 /* ===== BASE: armazenamento, estado, desfazer, diálogos, gráficos ===== */
 const VERSAO_DADOS='1.0.0';
 const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
@@ -1993,7 +1993,7 @@ async function restaurar(f){if(!f){[f]=await escolheArq('');if(!f)return}
   const nd=Object.keys(p.dados.dias||{}).length;
   if(S.babas.length||Object.keys(S.dias||{}).length){if(!await confirma('Restaurar backup',`Backup de ${new Date(p.geradoEm).toLocaleString('pt-BR',{timeZone:TZ})} com ${nd} dias lançados e ${(p.anexos||[]).length} anexos. Os dados atuais serão trocados pelos do backup (dá para desfazer logo depois).`,'Restaurar'))return rsMsg('Restauração cancelada.')}
   rsMsg('Restaurando '+nd+' dias…');
-  try{await aplicaPacote(p,f.name);await salvar();const t=`Backup restaurado: ${Object.keys(S.dias||{}).length} dias, babás: ${S.babas.map(b=>b.nome).join(', ')}.`;ui.tela='dash';render();aviso(t,0,0,12000)}catch(e){console.error(e);rsMsg('Não consegui restaurar: '+(e&&e.message||e),1)}}
+  try{await aplicaPacote(p,f.name);const mt=[];tarde2027(mt);await salvar();for(const m of mt)setTimeout(()=>aviso(m,'Desfazer',voltar,12000),300);const t=`Backup restaurado: ${Object.keys(S.dias||{}).length} dias, babás: ${S.babas.map(b=>b.nome).join(', ')}.`;ui.tela='dash';render();aviso(t,0,0,12000)}catch(e){console.error(e);rsMsg('Não consegui restaurar: '+(e&&e.message||e),1)}}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='rsArq'&&e.target.files[0])restaurar(e.target.files[0])});
 document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('#rsZona'))e.preventDefault()});
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#rsZona');if(!z)return;e.preventDefault();const f=e.dataTransfer.files[0];if(f)restaurar(f)});
@@ -2034,8 +2034,17 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&
 addEventListener('unhandledrejection',e=>{console.error(e.reason);aviso('Algo não funcionou: '+(e.reason&&e.reason.message||'erro'))});
 
 /* ---- ajustes únicos aplicados a dados já salvos (cada um roda uma vez; dá para desfazer) ---- */
+/* combinado em 20/12/2026: nova babá a partir de 04/01/2027 com R$ 12/h, extra R$ 6,25/h e tarde (13:10–17:10) em janeiro e fevereiro */
+function tarde2027(msg){const F=S.ajustesFeitos||(S.ajustesFeitos={});if(F.tarde2027)return;
+  const alvo=S.babas.filter(b=>{const r=b.regras.find(x=>x.de==='2027-01-04');return r&&!r.exIni&&!b.regras.some(x=>x.de==='2027-03-01')});
+  F.tarde2027=Date.now();if(!alvo.length)return;const antes=JSON.stringify(S);
+  for(const b of alvo){const r=b.regras.find(x=>x.de==='2027-01-04');Object.assign(r,{he:6.25,exIni:'13:10',exFim:'17:10'});b.regras.push({...JSON.parse(JSON.stringify(r)),de:'2027-03-01',exIni:'',exFim:''});b.regras.sort((a,c)=>a.de<c.de?-1:1);
+    S.log.unshift({ts:Date.now(),desc:`${b.nome}: R$ ${String(r.hn).replace('.',',')}/h, extra R$ 6,25/h, tarde 13:10–17:10 de 04/01 a 28/02/2027`})}
+  desfazer.push({desc:'Valores e tarde de janeiro/fevereiro 2027',s:antes});
+  msg.push(`Valores de ${alvo.map(b=>b.nome).join(', ')} ajustados: R$ ${String(alvo[0].regras.find(x=>x.de==='2027-01-04').hn).replace('.',',')}/h normal, R$ 6,25/h extra e tarde das 13:10 às 17:10 em janeiro e fevereiro.`)}
 async function ajustesUnicos(seed){const F=S.ajustesFeitos||(S.ajustesFeitos={}),msg=[],H=seed&&seed.hist;
   F.dez26prev=F.dez26prev||Date.now();/* substituído pelo demonstrativo de dezembro */
+  tarde2027(msg);
   if(typeof estadoHistorico!=='function')return msg;
   if(!F.termosPes&&H){F.termosPes=1;if(!(S.config.termos&&S.config.termos.length))S.config.termos=TERMOS_PESSOAIS.slice()}
   if(!F.dez26pdf&&H){F.dez26pdf=Date.now();const antes=JSON.stringify(S),P=H.dias['2026-12'];let n=0;

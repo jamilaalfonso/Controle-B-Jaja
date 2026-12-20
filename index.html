@@ -833,7 +833,7 @@ function migrar(s){const e=estadoVazio();let mudou=false;for(const k in e)if(s[k
   for(const b of s.babas)for(const r of b.regras)for(const k in regraNova(''))if(r[k]===undefined){r[k]=regraNova('')[k];mudou=true}return mudou}
 
 
-const VERSAO='20/12 19h25';
+const VERSAO='20/12 19h44';
 /* ===== BASE: armazenamento, estado, desfazer, diálogos, gráficos ===== */
 const VERSAO_DADOS='1.0.0';
 const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
@@ -874,7 +874,7 @@ const blob64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f
 
 let S,desfazer=[],ui={tela:'dash',m:null,vis:innerWidth<760?'calendario':'tabela',sel:new Set()},SIMUL=null;
 let gravando=Promise.resolve(),tsv;
-function salvar(){S.savedAt=Date.now();gravando=gravando.then(()=>kp('estado',S)).then(()=>kp('desfazer',desfazer.slice(-20)));clearTimeout(tsv);tsv=setTimeout(()=>gravaPasta(false),4000);if(typeof agendaSync==='function')agendaSync();return gravando}
+function salvar(){S.savedAt=Date.now();gravando=gravando.then(()=>kp('estado',S)).then(()=>kp('desfazer',desfazer.slice(-20)));clearTimeout(tsv);tsv=setTimeout(()=>gravaPasta(false),4000);if(typeof agendaSync==='function')agendaSync();if(typeof publicaResumo==='function'){clearTimeout(salvar.tr);salvar.tr=setTimeout(publicaResumo,800)}return gravando}
 /* toda alteração passa por aqui: ponto de desfazer + histórico + salvamento automático */
 function mut(desc,fn,quieto){
   const antes=JSON.stringify(S);let r;try{r=fn()}catch(e){S=JSON.parse(antes);aviso('Não consegui aplicar: '+e.message);console.error(e);return}
@@ -2132,6 +2132,11 @@ async function ajustesUnicos(seed){const F=S.ajustesFeitos||(S.ajustesFeitos={})
     for(const a of H.anexos||[]){const id='orig-'+a.nome.replace(/\W+/g,'-');if(!S.anexosIdx[id]){await anxPut({id,nome:a.nome,tipo:a.tipo,ts:Date.now(),ref:'original',blob:b64blob(a.b64,a.tipo)});S.anexosIdx[id]=a.nome;(S.anexosOrig=S.anexosOrig||[]).push(id)}}
     if(n){desfazer.push({desc:'Dezembro/2026 conforme o demonstrativo',s:antes});S.log.unshift({ts:Date.now(),desc:`Dezembro/2026 conforme o demonstrativo em PDF: ${n} dia(s) ajustados (01–18/12 trabalhados; 21–30/12 previsão)`});msg.push(`Dezembro/2026 atualizado pelo demonstrativo: 01–18/12 trabalhados, 21–30/12 previsão.`)}}
   return msg}
+/* ---- resumo para o J.A | Gestão Financeira (mesmo site): total da babá por mês, sem Uber ---- */
+function resumoMes(m){const R=calcMes(S,m),it=itensRateio(S,m,R,true).filter(x=>['hn','he','ad','reemb','taxa'].includes(x.cat)),r=it.filter(x=>!x.prev);
+  return{total:soma(it,x=>x.v)/100,real:soma(r,x=>x.v)/100,prev:soma(it.filter(x=>x.prev),x=>x.v)/100,pai:soma(it,x=>x.rob)/100,fechado:estadoMes(S,m)==='fechado',babas:R.babas}}
+function publicaResumo(){try{if(!S||!S.babas||!S.babas.length)return;const ini=addM(mesAtual(),-3),meses={};for(let i=0;i<28;i++){const m=addM(ini,i);meses[m]=resumoMes(m)}
+  localStorage.setItem('jaja-resumo',JSON.stringify({ts:Date.now(),versao:VERSAO,meses}))}catch(e){console.warn('resumo J.A',e)}}
 /* ---- início ---- */
 (async()=>{
   await abrir();const seedEl=$('#seed'),seed=seedEl?JSON.parse(seedEl.textContent||'null'):null,g=await kg('estado');
@@ -2141,7 +2146,7 @@ async function ajustesUnicos(seed){const F=S.ajustesFeitos||(S.ajustesFeitos={})
   migrar(S);const avisosIni=await ajustesUnicos(seed);await kp('estado',S);if(avisosIni.length)await kp('desfazer',desfazer.slice(-20));
   if(navigator.storage&&navigator.storage.persist)ui.persist=await navigator.storage.persist().catch(()=>false);
   ui.m=mesAtual();const h=db&&await kg('pasta');if(h&&h.queryPermission){ui.pasta=h.name;ui.pastaOk=await h.queryPermission({mode:'readwrite'})==='granted'}
-  render();for(const m of avisosIni)aviso(m,'Desfazer',voltar,9000);
+  render();for(const m of avisosIni)aviso(m,'Desfazer',voltar,9000);setTimeout(publicaResumo,1500);
   document.body.insertAdjacentHTML('beforeend','<button id="fab" data-a="rapido" aria-label="Lançamento rápido" title="Lançamento rápido">+</button>');
   document.addEventListener('visibilitychange',async()=>{if(document.hidden||$('#dlg').open)return;const n=await kg('estado');if(n&&n.savedAt>S.savedAt){S=n;render();aviso('Dados atualizados por outra janela.')}});
   window.__pronto=true;

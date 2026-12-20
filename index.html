@@ -921,7 +921,7 @@ document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.c
 
 /* ===== TELAS ===== */
 const MENU=[['Visão geral'],['dash','Dashboard',IC.dash],['Lançamentos'],['jornada','Controle de Jornada',IC.jor],['extras','Horas Extras',IC.ext],['desl','Deslocamentos',IC.car],['pags','Pagamentos',IC.pag],
-  ['docBaba','Demonstrativo Babá',IC.rel],['{pai}'],['rateio','Rateio com {pai}',IC.rat],['demo','Demonstrativo {pai}',IC.img],['Mês'],['fech','Fechamento Mensal',IC.fec],['hist','Histórico',IC.his],['rel','Relatórios',IC.rel],
+  ['docBaba','Demonstrativo Babá',IC.rel],['{pai}'],['rateio','Rateio com {pai}',IC.rat],['demo','Demonstrativo {pai}',IC.img],['Mês'],['proj','Projeção mensal',IC.rel],['fech','Fechamento Mensal',IC.fec],['hist','Histórico',IC.his],['rel','Relatórios',IC.rel],
   ['Cadastros'],['babas','Cadastro de Babás',IC.bab],['cfg','Configurações',IC.cfg],['bkp','Backup e Restauração',IC.bkp]];
 const NM=()=>({eu:'Mãe',pai:'Pai',filha:'Filha',...(S.config.nomes||{})});
 const tg=(t,c='')=>`<span class="tg ${c}">${esc(t)}</span>`;
@@ -938,7 +938,7 @@ function render(){
   $('nav').innerHTML=`<div class="marca"><b>J</b><span><strong>Controle BÁ / Jaja</strong><small>Babá da ${esc(n.filha)}</small></span></div>`+MENU.map(x=>x.map(v=>typeof v==='string'?v.replace('{pai}',n.pai):v)).map(x=>x.length===1?`<div class="grp">${esc(x[0])}</div>`:`<button data-a="${x[0]==='docBaba'?'docBaba':'ir'}" data-v="${x[0]==='docBaba'?'':x[0]}" class="${ui.tela===x[0]?'on':''}" title="${esc(x[1])}">${x[2]}<span>${esc(x[1])}</span></button>`).join('')+
     `<div class="sp"></div><div id="sy" class="sy" hidden></div><button data-a="tema">${IC.lua}<span>${S.config.tema==='escuro'?'Modo claro':'Modo escuro'}</span></button><button data-a="recolhe">${IC.men}<span>Recolher menu</span></button>`;
   $('#app').classList.toggle('ret',!!S.config.recolhido);
-  const T={dash:tDash,jornada:tJornada,extras:tExtras,desl:tDesl,pags:tPags,rateio:tRateio,demo:tDemo,fech:tFech,hist:tHist,rel:tRel,babas:tBabas,cfg:tCfg,bkp:tBkp,conf:tConf}[ui.tela]||tDash;
+  const T={dash:tDash,jornada:tJornada,extras:tExtras,desl:tDesl,pags:tPags,rateio:tRateio,demo:tDemo,fech:tFech,hist:tHist,rel:tRel,proj:tProj,babas:tBabas,cfg:tCfg,bkp:tBkp,conf:tConf}[ui.tela]||tDash;
   $('main').innerHTML=(SIMUL?'':avisosTopo())+T();
   if(typeof rodape==='function')rodape();
   pos&&pos();pos=null;
@@ -959,7 +959,7 @@ function tDash(){
   const per=ui.per||{de:addM(ui.m,-5),ate:ui.m};
   let h=topo('Dashboard',`${n.filha} · ${nomeMes(ui.m)}`)+`<div class="lin" style="margin-bottom:14px">${bt('+ Lançamento rápido','rapido','','p')}${R.saldoBaba>0||R.saldoBabaPrev>0?`<button class="bt v" data-a="marcarPago" data-v="${ui.m}">✓ Marcar babá como paga</button>`:''} <button class="cta" data-a="docBaba" data-v="${ui.m}">GERAR DEMONSTRATIVO BABÁ</button><button class="cta" data-a="ir" data-v="demo">GERAR DEMONSTRATIVO PARA ${esc(n.pai.toUpperCase())}</button></div>`;
   if(ui.m===mesAtual()&&b){h+=`<div class="card" style="margin-bottom:14px"><div class="lin entre"><div><h3>Hoje, ${brD(hoje())} · ${DOW[dow(hoje())]}</h3><p class="mut">${esc(b.nome)} · ${esc(c.sit)}${c.nMin?' · '+fh(c.nMin):''}${c.xMin?' · extra '+fh(c.xMin):''}</p></div><div class="lin">${bt(IC.ent+' Registrar entrada','batida','ent','s')}${bt(IC.sai+' Registrar saída','batida','sai','s')}${bt('Jornada padrão hoje','padraoHoje','','s')}</div></div></div>`}
-  if(R.custoPrev||ui.m>=mesAtual())h+=`<div style="margin-bottom:14px">${prevGeral(R)}</div>`;
+  if(R.custoPrev||ui.m>=mesAtual())h+=`<div style="margin-bottom:14px">${prevGeral(R)}<div class="lin" style="margin-top:8px"><button class="bt" data-a="ir" data-v="proj">Ver projeção dos próximos 12 meses ›</button></div></div>`;
   h+=`<div class="g4 mini">`+
     kp_('Babá em atividade',esc(R.babas.join(', ')||'—'),'',IC.bab,'','data-a="ir" data-v="babas"')+
     kp_('Dias trabalhados',r.dias,`${R.prev.dias} previstos · ${R.diasPrevistos} no total`,IC.cal,'','data-a="ir" data-v="jornada"')+
@@ -1082,6 +1082,29 @@ function prevGeral(R){const o=R.rat,n=NM(),bR=R.real.vN+R.real.vX+R.real.vNot,bP
    ${ln(`Babá — horas (${R.real.dias} + ${R.prev.dias} dias)`,bR,bP)}${R.ad||R.de||R.adP||R.deP?ln('Babá — adicionais − descontos',R.ad-R.de,R.adP-R.deP):''}${dbR||dbP?ln('Babá — deslocamento',dbR,dbP):''}${ln('Deslocamentos da '+esc(n.filha),djR,djP)}${soma(S.outras.filter(x=>x.comp===R.m),x=>ct(x.v))?ln('Outras despesas',soma(S.outras.filter(x=>x.comp===R.m&&!x.previsto),x=>ct(x.v)),soma(S.outras.filter(x=>x.comp===R.m&&x.previsto),x=>ct(x.v))):''}
    ${ln('Custo total',R.custo,R.custoPrev,1)}</tbody></table></div>
    <div class="mem" style="margin-top:10px"><div><span>Minha parte prevista</span><b>${rs(o.jamPrev)}</b></div><div><span>Parte prevista do ${esc(n.pai)}${o.confirmado?'':' (rateio não confirmado)'}</span><b>${rs(o.robPrev)}</b></div><div><span>Saldo previsto a pagar à babá</span><b>${rs(R.saldoBabaPrev)}</b></div><div><span>Saldo previsto a receber do ${esc(n.pai)}</span><b>${rs(o.saldoPrev)}</b></div></div></div>`}
+
+/* ---------- PROJEÇÃO MENSAL ---------- */
+function projMes(m){const R=calcMes(S,m),o=R.rat,y=+m.slice(0,4);
+  const fer=feriadosAno(S,y).filter(f=>f.data.startsWith(m)&&f.tipo!=='facultativo').filter(f=>{const b=babaDoDia(S,f.data),w=dow(f.data);return b&&regra(b,f.data).jor[w]>0});
+  const nomes=R.babas||[];
+  return{m,R,fer,bab:nomes,dias:R.real.dias+R.prev.dias,min:R.real.nMin+R.prev.nMin+R.real.xMin+R.prev.xMin,
+    baba:R.real.vN+R.real.vX+R.real.vNot+R.prev.vN+R.prev.vX+R.prev.vNot+R.ad-R.de+R.adP-R.deP+R.dR.baba+R.dR.taxa+R.dP.baba+R.dP.taxa,
+    desl:R.deslReal+R.deslPrev-(R.dR.baba+R.dR.taxa+R.dP.baba+R.dP.taxa),total:R.custo+R.custoPrev,eu:o.jamPrev,pai:o.robPrev}}
+function tProj(){const n=NM(),ini=ui.projDe||mesAtual(),qt=ui.projQt||12,L=[];for(let i=0;i<qt;i++)L.push(projMes(addM(ini,i)));
+  const tot=k=>soma(L,x=>x[k]),fut=L.filter(x=>x.m>=mesAtual()),med=fut.length?Math.round(soma(fut,x=>x.total)/fut.length):0;
+  const fr=x=>x.fer.length?x.fer.map(f=>`${brD(f.data).slice(0,5)} ${esc(f.nome)}`).join('<br>'):'<span class="mut">—</span>';
+  let h=topo('Projeção mensal',`Quanto vai custar a babá mês a mês: dias úteis com a jornada padrão, sem os feriados, mais as rotinas de deslocamento`,false);
+  h+=`<div class="lin" style="margin-bottom:12px"><button class="bt" data-a="projMv" data-v="-12">‹ 12 meses</button><button class="bt" data-a="projMv" data-v="-1">‹</button><b style="padding:0 8px">${nomeMes(ini)} a ${nomeMes(addM(ini,qt-1))}</b><button class="bt" data-a="projMv" data-v="1">›</button><button class="bt" data-a="projMv" data-v="12">12 meses ›</button><button class="bt" data-a="projMv" data-v="0">A partir deste mês</button></div>`;
+  h+=`<div class="g4 mini" style="margin-bottom:14px">`+kp_('Média por mês',rs(med),'meses a partir de agora',IC.rel)+kp_('Total do período',rs(tot('total')),qt+' meses',IC.rel)+kp_('Minha parte no período',rs(tot('eu')),'sugestão de rateio',IC.rat)+kp_('Parte do '+n.pai,rs(tot('pai')),'sugestão, a confirmar mês a mês',IC.rat)+`</div>`;
+  h+=`<div class="tb"><table><thead><tr><th>Mês</th><th>Babá</th><th class="n">Dias</th><th>Feriados em dia de trabalho (não pagos)</th><th class="n">Horas</th><th class="n">Babá</th><th class="n">Deslocam.</th><th class="n">Custo total</th><th class="n">Minha parte</th><th class="n">${esc(n.pai)}</th></tr></thead><tbody>`+
+   L.map(x=>`<tr${x.m===mesAtual()?' style="background:var(--sel,#f6e9e4)"':''}><td><a href="#" data-a="irMes" data-v="${x.m}">${nomeMes(x.m)}</a>${x.m<mesAtual()?' <span class="mut pq">(passado)</span>':x.m===mesAtual()?' <span class="mut pq">(atual)</span>':''}</td><td>${esc(x.bab.join(', ')||'—')}</td><td class="n">${x.dias}</td><td class="pq">${fr(x)}</td><td class="n">${fh(x.min)}</td><td class="n">${rs(x.baba)}</td><td class="n">${rs(x.desl)}</td><td class="n"><b>${rs(x.total)}</b></td><td class="n">${rs(x.eu)}</td><td class="n">${rs(x.pai)}</td></tr>`).join('')+
+   `<tr class="tt"><td colspan="2">Total</td><td class="n">${tot('dias')}</td><td></td><td class="n">${fh(tot('min'))}</td><td class="n">${rs(tot('baba'))}</td><td class="n">${rs(tot('desl'))}</td><td class="n"><b>${rs(tot('total'))}</b></td><td class="n">${rs(tot('eu'))}</td><td class="n">${rs(tot('pai'))}</td></tr></tbody></table></div>`;
+  h+=`<div class="card" style="margin-top:14px"><h3>Como a projeção é feita</h3><ul class="mut" style="margin:8px 0 0 18px;line-height:1.6">
+   <li>Todo dia útil conta como <b>Trabalhou</b>, com a jornada padrão e o valor da hora da babá daquele período (ex.: R$ 12/h a partir da nova babá). Você só altera o dia que mudar, em Controle de Jornada; a projeção atualiza sozinha.</li>
+   <li>Feriados nacionais, estaduais (${esc(S.config.uf||'')}) e municipais (${esc(S.config.municipio||'')}) não contam como dia trabalhado. ${S.config.facultativos?'Carnaval e Corpus Christi também ficam de fora.':'Carnaval e Corpus Christi (ponto facultativo) contam como dia trabalhado.'} Município e pontos facultativos se ajustam em Configurações.</li>
+   <li>Horas extras, faltas e adicionais só entram quando você lança. Deslocamentos vêm das rotinas cadastradas, dentro das datas de início e término.</li>
+   <li>Meses passados mostram o que foi realizado; meses já fechados usam o valor do fechamento.</li></ul></div>`;
+  return h}
 
 /* ---------- DESLOCAMENTOS ---------- */
 function tDesl(){
@@ -1681,7 +1704,7 @@ const A={
   ir:v=>{ui.tela=v;SIMUL=null;fgav();$('nav').classList.remove('ab');render();scrollTo(0,0)},menu:()=>$('nav').classList.toggle('ab'),fgav,
   tema:()=>{S.config.tema=S.config.tema==='escuro'?'claro':'escuro';salvar();render()},recolhe:()=>{S.config.recolhido=!S.config.recolhido;salvar();render()},
   mesAnt:()=>{ui.m=addM(ui.m,-1);ui.sel.clear();SIMUL=null;render()},mesProx:()=>{ui.m=addM(ui.m,1);ui.sel.clear();SIMUL=null;render()},mesHoje:()=>{ui.m=mesAtual();ui.sel.clear();render()},
-  irMes:v=>{ui.m=v;ui.tela=ui.tela==='dash'||ui.tela==='hist'?'jornada':ui.tela;render()},
+  irMes:v=>{ui.m=v;ui.tela=ui.tela==='dash'||ui.tela==='hist'||ui.tela==='proj'?'jornada':ui.tela;render()},
   vis:v=>{ui.vis=v;render()},dia:v=>abreDia(v),verAnx:v=>abreAnexo(v),
   per6:()=>{ui.per={de:addM(ui.m,-5),ate:ui.m};render()},perAno:()=>{ui.per={de:ui.m.slice(0,4)+'-01',ate:ui.m.slice(0,4)+'-12'};render()},
   rapido(){const n=NM();dlg(`<div class="in"><h2>Lançamento rápido</h2><p class="mut" style="margin-bottom:12px">${brD(hoje())} · ${agoraBR().hm}</p><div class="rap">
@@ -1771,6 +1794,7 @@ const A={
   async sitNova(){const o=await form('Nova situação',[{k:'nome',l:'Nome',ob:1},{k:'fin',l:'Tratamento financeiro',t:'select',op:Object.entries(FIN)}]);if(o)mut('Situação criada: '+o.nome,()=>{S.situacoes.push({nome:o.nome,fin:o.fin})})},
   sitDel:k=>{const s=S.situacoes[+k];if(Object.values(S.dias).some(d=>d.sit===s.nome))return aviso('Situação em uso: não pode ser excluída.');mut('Situação excluída: '+s.nome,()=>{S.situacoes.splice(+k,1)})},
   /* ---- backup e saídas ---- */
+  projMv:v=>{v=+v;ui.projDe=v===0?mesAtual():addM(ui.projDe||mesAtual(),v);render()},
   backup:()=>backupCompleto(),restaura:()=>restaurar(),pasta:()=>escolhePasta(),xlsTudo:()=>excelTudo(),ponte:f=>exportaPonte(f),
   entrar:()=>entrar(),sair:()=>sair(),syncagora:()=>sem()?entrar():sincroniza(true),driveBkp:()=>driveBackup(),
   termosPadrao:()=>mut('Termos do acordo restaurados',()=>{S.config.termos=[]}),

@@ -833,7 +833,7 @@ function migrar(s){const e=estadoVazio();let mudou=false;for(const k in e)if(s[k
   for(const b of s.babas)for(const r of b.regras)for(const k in regraNova(''))if(r[k]===undefined){r[k]=regraNova('')[k];mudou=true}return mudou}
 
 
-const VERSAO='27/12 21h56';
+const VERSAO='27/12 22h14';
 /* ===== BASE: armazenamento, estado, desfazer, diálogos, gráficos ===== */
 const VERSAO_DADOS='1.0.0';
 const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
@@ -2118,14 +2118,18 @@ function tarde2027(msg){const F=S.ajustesFeitos||(S.ajustesFeitos={});
     S.log.unshift({ts:Date.now(),desc:`${b.nome}: R$ ${String(r.hn).replace('.',',')}/h, extra R$ 6,25/h, tarde 13:10–17:10 de 04/01 a 28/02/2027`})}
   desfazer.push({desc:'Valores e tarde de janeiro/fevereiro 2027',s:antes});
   msg.push(`Valores de ${alvo.map(b=>b.nome).join(', ')} ajustados: R$ ${String(alvo[0].regras.find(x=>x.de==='2027-01-04').hn).replace('.',',')}/h normal, R$ 6,25/h extra e tarde das 13:10 às 17:10 em janeiro e fevereiro.`)}
-function turnoManha2027(msg){const F=S.ajustesFeitos||(S.ajustesFeitos={});if(F.turnoManha2027)return;F.turnoManha2027=Date.now();
-  const alvo=S.babas.filter(b=>b.regras.find(x=>x.de==='2027-01-04'));if(!alvo.length)return;const antes=JSON.stringify(S);
-  /* 27/12/2026: nova babá só no turno da manhã (07:10–13:10), R$ 15/h; some o turno da tarde (extra) */
-  for(const b of alvo){const r=b.regras.find(x=>x.de==='2027-01-04');delete r.exIni;delete r.exFim;delete r.exAte;
-    Object.assign(r,{hn:15,ent:'07:10',sai:'13:10'});r.jor=(r.jor||[0,0,0,0,0,0,0]).map((m,i)=>i>=1&&i<=5?360:m);
-    S.log.unshift({ts:Date.now(),desc:`${b.nome}: R$ 15/h no turno da manhã (07:10–13:10), sem turno da tarde, a partir de 04/01/2027`})}
-  desfazer.push({desc:'Valor de 15/h e fim do turno da tarde',s:antes});
-  msg.push(`Valor de ${alvo.map(b=>b.nome).join(', ')} ajustado: R$ 15/h no turno da manhã, sem o turno da tarde.`)}
+function turnoManha2027(msg){const F=S.ajustesFeitos||(S.ajustesFeitos={});if(F.turnoManha2027)return;
+  const alvo=S.babas.filter(b=>b.regras.find(x=>x.de==='2027-01-04'));if(!alvo.length)return;
+  /* 27/12/2026: nova babá só no turno da manhã (07:10–13:10), R$ 15/h; some o turno da tarde (extra). jor é um objeto por dia da semana */
+  try{const antes=JSON.stringify(S);
+    for(const b of alvo){const r=b.regras.find(x=>x.de==='2027-01-04');delete r.exIni;delete r.exFim;delete r.exAte;
+      r.jor=Object.assign({},r.jor||{});for(let i=1;i<=5;i++)r.jor[i]=360;
+      Object.assign(r,{hn:15,ent:'07:10',sai:'13:10'});
+      S.log.unshift({ts:Date.now(),desc:`${b.nome}: R$ 15/h no turno da manhã (07:10–13:10), sem turno da tarde, a partir de 04/01/2027`})}
+    F.turnoManha2027=Date.now();
+    desfazer.push({desc:'Valor de 15/h e fim do turno da tarde',s:antes});
+    msg.push(`Valor de ${alvo.map(b=>b.nome).join(', ')} ajustado: R$ 15/h no turno da manhã, sem o turno da tarde.`)
+  }catch(e){console.error('turnoManha2027',e)}}
 async function ajustesUnicos(seed){const F=S.ajustesFeitos||(S.ajustesFeitos={}),msg=[],H=seed&&seed.hist;
   F.dez26prev=F.dez26prev||Date.now();/* substituído pelo demonstrativo de dezembro */
   tarde2027(msg);turnoManha2027(msg);

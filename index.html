@@ -833,7 +833,7 @@ function migrar(s){const e=estadoVazio();let mudou=false;for(const k in e)if(s[k
   for(const b of s.babas)for(const r of b.regras)for(const k in regraNova(''))if(r[k]===undefined){r[k]=regraNova('')[k];mudou=true}return mudou}
 
 
-const VERSAO='27/12 22h14';
+const VERSAO='29/12 21h31';
 /* ===== BASE: armazenamento, estado, desfazer, diálogos, gráficos ===== */
 const VERSAO_DADOS='1.0.0';
 const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
@@ -2064,7 +2064,7 @@ async function restaurar(f){if(!f){[f]=await escolheArq('');if(!f)return}
   const nd=Object.keys(p.dados.dias||{}).length;
   if(S.babas.length||Object.keys(S.dias||{}).length){if(!await confirma('Restaurar backup',`Backup de ${new Date(p.geradoEm).toLocaleString('pt-BR',{timeZone:TZ})} com ${nd} dias lançados e ${(p.anexos||[]).length} anexos. Os dados atuais serão trocados pelos do backup (dá para desfazer logo depois).`,'Restaurar'))return rsMsg('Restauração cancelada.')}
   rsMsg('Restaurando '+nd+' dias…');
-  try{await aplicaPacote(p,f.name);const mt=[];tarde2027(mt);turnoManha2027(mt);await salvar();for(const m of mt)setTimeout(()=>aviso(m,'Desfazer',voltar,12000),300);const t=`Backup restaurado: ${Object.keys(S.dias||{}).length} dias, babás: ${S.babas.map(b=>b.nome).join(', ')}.`;ui.tela='dash';render();aviso(t,0,0,12000)}catch(e){console.error(e);rsMsg('Não consegui restaurar: '+(e&&e.message||e),1)}}
+  try{await aplicaPacote(p,f.name);const mt=[];tarde2027(mt);turnoManha2027(mt);deslVitoria2027(mt);await salvar();for(const m of mt)setTimeout(()=>aviso(m,'Desfazer',voltar,12000),300);const t=`Backup restaurado: ${Object.keys(S.dias||{}).length} dias, babás: ${S.babas.map(b=>b.nome).join(', ')}.`;ui.tela='dash';render();aviso(t,0,0,12000)}catch(e){console.error(e);rsMsg('Não consegui restaurar: '+(e&&e.message||e),1)}}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='rsArq'&&e.target.files[0])restaurar(e.target.files[0])});
 document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('#rsZona'))e.preventDefault()});
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#rsZona');if(!z)return;e.preventDefault();const f=e.dataTransfer.files[0];if(f)restaurar(f)});
@@ -2130,9 +2130,19 @@ function turnoManha2027(msg){const F=S.ajustesFeitos||(S.ajustesFeitos={});if(F.
     desfazer.push({desc:'Valor de 15/h e fim do turno da tarde',s:antes});
     msg.push(`Valor de ${alvo.map(b=>b.nome).join(', ')} ajustado: R$ 15/h no turno da manhã, sem o turno da tarde.`)
   }catch(e){console.error('turnoManha2027',e)}}
+function deslVitoria2027(msg){const F=S.ajustesFeitos||(S.ajustesFeitos={});if(F.deslVitoria2027)return;
+  const alvo=S.babas.filter(b=>b.regras.find(x=>x.de==='2027-01-04'&&(x.deslDia===''||x.deslDia==null)));if(!alvo.length)return;
+  /* 29/12/2026: trem R$ 5 por viagem (ida e volta = R$ 10/dia) menos 6% do salário diário (R$ 90 = R$ 5,40) = R$ 4,60/dia */
+  try{const antes=JSON.stringify(S);
+    for(const b of alvo){const r=b.regras.find(x=>x.de==='2027-01-04');r.deslDia=4.6;
+      S.log.unshift({ts:Date.now(),desc:`${b.nome}: deslocamento de R$ 4,60 por dia trabalhado (trem ida e volta menos 6% do salário), a partir de 04/01/2027`})}
+    F.deslVitoria2027=Date.now();
+    desfazer.push({desc:'Deslocamento de R$ 4,60 por dia',s:antes});
+    msg.push(`Deslocamento de ${alvo.map(b=>b.nome).join(', ')}: R$ 4,60 por dia trabalhado.`)
+  }catch(e){console.error('deslVitoria2027',e)}}
 async function ajustesUnicos(seed){const F=S.ajustesFeitos||(S.ajustesFeitos={}),msg=[],H=seed&&seed.hist;
   F.dez26prev=F.dez26prev||Date.now();/* substituído pelo demonstrativo de dezembro */
-  tarde2027(msg);turnoManha2027(msg);
+  tarde2027(msg);turnoManha2027(msg);deslVitoria2027(msg);
   if(typeof estadoHistorico!=='function')return msg;
   if(!F.termosPes&&H){F.termosPes=1;if(!(S.config.termos&&S.config.termos.length))S.config.termos=TERMOS_PESSOAIS.slice()}
   if(!F.dez26pdf&&H){F.dez26pdf=Date.now();const antes=JSON.stringify(S),P=H.dias['2026-12'];let n=0;
@@ -2145,8 +2155,9 @@ async function ajustesUnicos(seed){const F=S.ajustesFeitos||(S.ajustesFeitos={})
     if(n){desfazer.push({desc:'Dezembro/2026 conforme o demonstrativo',s:antes});S.log.unshift({ts:Date.now(),desc:`Dezembro/2026 conforme o demonstrativo em PDF: ${n} dia(s) ajustados (01–18/12 trabalhados; 21–30/12 previsão)`});msg.push(`Dezembro/2026 atualizado pelo demonstrativo: 01–18/12 trabalhados, 21–30/12 previsão.`)}}
   return msg}
 /* ---- resumo para o J.A | Gestão Financeira (mesmo site): total da babá por mês, sem Uber ---- */
-function resumoMes(m){const R=calcMes(S,m),it=itensRateio(S,m,R,true).filter(x=>['hn','he','ad','reemb','taxa'].includes(x.cat)),r=it.filter(x=>!x.prev);
-  return{total:soma(it,x=>x.v)/100,real:soma(r,x=>x.v)/100,prev:soma(it.filter(x=>x.prev),x=>x.v)/100,pai:soma(it,x=>x.rob)/100,fechado:estadoMes(S,m)==='fechado',babas:R.babas}}
+function resumoMes(m){const R=calcMes(S,m),todos=itensRateio(S,m,R,true),it=todos.filter(x=>['hn','he','ad','reemb','taxa'].includes(x.cat)),r=it.filter(x=>!x.prev);
+  /* deslocamentos das rotinas (casa da mãe, terapia…): não entram no total da babá; o J.A puxa esse valor numa previsão */
+  return{total:soma(it,x=>x.v)/100,real:soma(r,x=>x.v)/100,prev:soma(it.filter(x=>x.prev),x=>x.v)/100,pai:soma(it,x=>x.rob)/100,desl:soma(todos.filter(x=>x.cat==='desl'),x=>x.v)/100,fechado:estadoMes(S,m)==='fechado',babas:R.babas}}
 function publicaResumo(){try{if(!S||!S.babas||!S.babas.length)return;const ini=addM(mesAtual(),-3),meses={};for(let i=0;i<28;i++){const m=addM(ini,i);meses[m]=resumoMes(m)}
   localStorage.setItem('jaja-resumo',JSON.stringify({ts:Date.now(),versao:VERSAO,meses}))}catch(e){console.warn('resumo J.A',e)}}
 /* ---- início ---- */
